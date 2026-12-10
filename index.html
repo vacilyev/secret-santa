@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тайный Санта</title>
+<script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs@master/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:linear-gradient(160deg,#0f2e1d 0%,#123524 45%,#4a0f1e 100%);min-height:100vh;color:#fff;overflow-x:hidden}
+#snowflakes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.snow{position:absolute;top:-30px;color:rgba(255,255,255,.55);animation:fall linear infinite;user-select:none}
+@keyframes fall{to{transform:translateY(115vh) rotate(360deg)}}
+header{text-align:center;font-size:34px;font-weight:700;padding:22px 10px 6px;position:relative;z-index:1;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+nav{display:flex;gap:10px;justify-content:center;margin:10px 0 18px;position:relative;z-index:1}
+.tab{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;padding:9px 20px;border-radius:999px;cursor:pointer;font-size:15px;transition:all .25s}
+.tab.active{background:#f5c542;color:#3a2410;border-color:#f5c542;font-weight:600}
+main{max-width:720px;margin:0 auto;padding:0 14px 60px;position:relative;z-index:1}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:20px;margin-bottom:16px;backdrop-filter:blur(8px);animation:pop .4s ease}
+@keyframes pop{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.card h2{font-size:19px;margin-bottom:6px}
+.hint{font-size:13px;opacity:.75;margin-bottom:10px}
+.hint.small{word-break:break-all;font-size:11px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+input,textarea{width:100%;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.22);border-radius:12px;color:#fff;padding:11px 13px;font-size:15px;outline:none;transition:border-color .2s}
+input:focus,textarea:focus{border-color:#f5c542}
+.row input,.row textarea{flex:1;min-width:150px;width:auto}
+button{border:none;border-radius:12px;padding:11px 16px;font-size:15px;cursor:pointer;background:rgba(255,255,255,.14);color:#fff;transition:all .2s}
+button:hover{background:rgba(255,255,255,.24)}
+button:active{transform:scale(.97)}
+button.primary{background:#f5c542;color:#3a2410;font-weight:600}
+button.primary:hover{background:#ffd668}
+#wordToggle{flex:0 0 auto}
+#participantList{list-style:none;margin-top:10px}
+#participantList li{background:rgba(0,0,0,.22);border-radius:10px;padding:9px 12px;margin-bottom:7px;animation:pop .3s ease;font-size:15px}
+#codeBox{font-family:ui-monospace,Consolas,monospace;font-size:12px;height:92px;resize:none;word-break:break-all}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+#pairsGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:6px}
+.pair-card{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:16px 12px;text-align:center;cursor:pointer;transition:all .25s;position:relative}
+.pair-card:hover{transform:translateY(-3px);border-color:#f5c542}
+.badge{display:inline-block;margin-top:8px;font-size:11px;background:rgba(245,197,66,.2);color:#f5c542;padding:2px 9px;border-radius:999px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.mbox{background:#1d2a20;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:22px;max-width:440px;width:100%;animation:pop .3s ease;max-height:90vh;overflow:auto}
+.mbox h3{margin-bottom:12px}
+.err{color:#ffb3ab;font-size:13px;min-height:18px;margin-top:6px}
+#qrContainer{display:flex;justify-content:center;background:#fff;border-radius:12px;padding:12px;margin:10px 0}
+#scanVideo{width:100%;border-radius:12px;background:#000;min-height:220px}
+#scanCanvas{display:none}
+#pinsList .pin-row{display:flex;justify-content:space-between;background:rgba(0,0,0,.25);border-radius:10px;padding:9px 12px;margin-bottom:7px}
+#pairContent{text-align:center}
+.ribbon{height:12px;border-radius:8px;margin:14px auto;max-width:220px}
+.wish-box{margin-top:16px;padding:14px;background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.35);border-radius:12px;text-align:left}
+.wish-box.empty{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18);opacity:.7}
+.wish-box .wl-title{font-size:13px;opacity:.85;margin-bottom:6px;display:block}
+.wish-box .wl-text{font-size:14px;white-space:pre-wrap;line-height:1.5}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#f5c542;color:#3a2410;padding:11px 20px;border-radius:12px;font-weight:600;z-index:99;box-shadow:0 6px 22px rgba(0,0,0,.4);animation:pop .3s ease;max-width:90vw;text-align:center}
+.hidden{display:none!important}
+#confettiCanvas{position:fixed;inset:0;pointer-events:none;z-index:98}
+@media(max-width:480px){header{font-size:26px}.card{padding:15px}.row button{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<div id="snowflakes"></div>
+<header>🎄 Тайный Санта</header>
+<nav>
+  <button id="tabOrganizer" class="tab active">🎁 Организатор</button>
+  <button id="tabParticipant" class="tab">👀 Участник</button>
+</nav>
+<main>
+  <section id="setupScreen">
+    <div class="card">
+      <h2>Кодовое слово</h2>
+      <p class="hint">Слово шифрует код игры. Сообщите его участникам лично, а не в общий чат.</p>
+      <div class="row"><input id="wordInput" type="password" placeholder="Кодовое слово" autocomplete="off"><button id="wordToggle" title="Показать/скрыть">👁</button></div>
+    </div>
+    <div class="card">
+      <h2>Участники</h2>
+      <p class="hint">Список фиксирован — 12 участников. Вишлисты настраиваются в коде (массив <code>PARTICIPANTS</code>, поле <code>wish</code>).</p>
+      <p class="hint" id="countInfo">Участников: 0</p>
+      <ul id="participantList"></ul>
+    </div>
+    <div class="card actions">
+      <button id="drawBtn" class="primary">🎩 Провести жеребьёвку</button>
+      <button id="resetBtn">🗑 Сбросить игру</button>
+    </div>
+  </section>
+  <section id="importScreen" class="hidden">
+    <div class="card">
+      <h2>Загрузить игру</h2>
+      <p class="hint">Вставьте код игры или отсканируйте QR — если в нём есть ссылка, слово подставится само.</p>
+      <textarea id="importCode" placeholder="SANTA1:..."></textarea>
+      <div class="row"><input id="importWord" placeholder="Кодовое слово" autocomplete="off"></div>
+      <div class="err" id="importError"></div>
+      <div class="row">
+        <button id="loadBtn" class="primary">📥 Загрузить</button>
+        <button id="scanBtn2">📷 Сканировать QR</button>
+      </div>
+      <div class="row"><button id="importBack">← К организатору</button></div>
+    </div>
+  </section>
+  <section id="resultScreen" class="hidden">
+    <div class="card">
+      <h2>Код игры</h2>
+      <textarea id="codeBox" readonly></textarea>
+      <div class="row">
+        <button id="copyCodeBtn">📋 Копировать код</button>
+        <button id="qrBtn">🔗 QR-код</button>
+        <button id="pinsBtn">🔑 PIN-коды участников</button>
+      </div>
+      <div class="row">
+        <button id="redrawBtn">🔄 Перераспределить пары</button>
+        <button id="resetBtn2">🗑 Сбросить игру</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Пары</h2>
+      <p class="hint">Нажмите на своё имя и введите личный PIN — после этого увидите, кому дарите, и его/её вишлист.</p>
+      <div id="pairsGrid"></div>
+    </div>
+  </section>
+</main>
+
+<div id="qrModal" class="modal hidden"><div class="mbox">
+  <h3>QR-код игры</h3>
+  <div class="err" id="qrError"></div>
+  <div id="qrContainer"></div>
+  <p class="hint small" id="qrPayloadText"></p>
+  <div class="row"><button id="copyLinkBtn">📋 Копировать ссылку</button><button id="qrCloseBtn">Закрыть</button></div>
+</div></div>
+
+<div id="scanModal" class="modal hidden"><div class="mbox">
+  <h3>Сканирование QR</h3>
+  <video id="scanVideo" playsinline muted></video>
+  <canvas id="scanCanvas"></canvas>
+  <div class="hint" id="scanStatus"></div>
+  <div class="row"><button id="scanCloseBtn">Закрыть</button></div>
+</div></div>
+
+<div id="pinModal" class="modal hidden"><div class="mbox">
+  <h3 id="pinTitle"></h3>
+  <input id="pinInput" inputmode="numeric" maxlength="4" placeholder="4 цифры" autocomplete="off">
+  <div class="err" id="pinError"></div>
+  <div class="row"><button id="pinSubmit">Открыть</button><button id="pinCancel">Отмена</button></div>
+</div></div>
+
+<div id="adminModal" class="modal hidden"><div class="mbox">
+  <h3 id="adminTitle"></h3>
+  <input id="adminInput" type="password" placeholder="Пароль администратора" autocomplete="off">
+  <div class="err" id="adminError"></div>
+  <div class="row"><button id="adminSubmit">Подтвердить</button><button id="adminCancel">Отмена</button></div>
+</div></div>
+
+<div id="pairModal" class="modal hidden"><div class="mbox">
+  <div id="pairContent"></div>
+  <div class="row"><button id="pairCloseBtn">Закрыть</button></div>
+</div></div>
+
+<div id="pinsModal" class="modal hidden"><div class="mbox">
+  <h3>PIN-коды участников</h3>
+  <div id="pinsList"></div>
+  <div class="row"><button id="pinsCloseBtn">Закрыть</button></div>
+</div></div>
+
+<div id="toast" class="hidden"></div>
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+// LOGIC-BEGIN
+function rotr(x,n){return (x>>>n)|(x<<(32-n));}
+var K256=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+
+function sha256Bytes(msg){
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var l=msg.length,w1=l+1,k=(56-(w1%64)+64)%64,total=w1+k+8;
+  var m=new Uint8Array(total);m.set(msg);m[l]=0x80;
+  var bits=l*8;
+  m[total-4]=(bits>>>24)&255;m[total-3]=(bits>>>16)&255;m[total-2]=(bits>>>8)&255;m[total-1]=bits&255;
+  var w=new Array(64);
+  for(var off=0;off<total;off+=64){
+    for(var i=0;i<16;i++){w[i]=(m[off+4*i]<<24)|(m[off+4*i+1]<<16)|(m[off+4*i+2]<<8)|m[off+4*i+3];}
+    for(var i=16;i<64;i++){
+      var x15=w[i-15],x2=w[i-2];
+      var s0=rotr(x15,7)^rotr(x15,18)^(x15>>>3);
+      var s1=rotr(x2,17)^rotr(x2,19)^(x2>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)|0;
+    }
+    var a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(var j=0;j<64;j++){
+      var S1=rotr(e,6)^rotr(e,11)^rotr(e,25);
+      var ch=(e&f)^(~e&g);
+      var t1=(h+S1+ch+K256[j]+w[j])|0;
+      var S0=rotr(a,2)^rotr(a,13)^rotr(a,22);
+      var maj=(a&b)^(a&c)^(b&c);
+      var t2=(S0+maj)|0;
+      h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+b)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  var out=new Uint8Array(32);
+  for(var i=0;i<8;i++){
+    out[4*i]=(H[i]>>>24)&255;out[4*i+1]=(H[i]>>>16)&255;out[4*i+2]=(H[i]>>>8)&255;out[4*i+3]=H[i]&255;
+  }
+  return out;
+}
+
+function utf8Encode(str){
+  var out=[],i,c;
+  for(i=0;i<str.length;i++){
+    c=str.codePointAt(i);
+    if(c>0xffff)i++;
+    if(c<0x80)out.push(c);
+    else if(c<0x800){out.push(0xc0|(c>>6),0x80|(c&63));}
+    else if(c<0x10000){out.push(0xe0|(c>>12),0x80|((c>>6)&63),0x80|(c&63));}
+    else{out.push(0xf0|(c>>18),0x80|((c>>12)&63),0x80|((c>>6)&63),0x80|(c&63));}
+  }
+  return new Uint8Array(out);
+}
+function utf8Decode(bytes){
+  var out='',i=0;
+  while(i<bytes.length){
+    var b=bytes[i];
+    if(b<0x80){out+=String.fromCharCode(b);i++;}
+    else if(b<0xe0){out+=String.fromCharCode(((b&31)<<6)|(bytes[i+1]&63));i+=2;}
+    else if(b<0xf0){out+=String.fromCharCode(((b&15)<<12)|((bytes[i+1]&63)<<6)|(bytes[i+2]&63));i+=3;}
+    else{var cp=((b&7)<<18)|((bytes[i+1]&63)<<12)|((bytes[i+2]&63)<<6)|(bytes[i+3]&63);out+=String.fromCodePoint(cp);i+=4;}
+  }
+  return out;
+}
+function sha256Hex(str){var b=sha256Bytes(utf8Encode(str));var s='';for(var i=0;i<b.length;i++){s+=(b[i]>>>4).toString(16)+(b[i]&15).toString(16);}return s;}
+
+var B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function bytesToB64(bytes){
+  var out='';
+  for(var i=0;i<bytes.length;i+=3){
+    var b0=bytes[i],b1=bytes[i+1],b2=bytes[i+2];
+    out+=B64[b0>>2]+B64[((b0&3)<<4)|(b1===undefined?0:(b1>>4))];
+    out+=(b1===undefined?'=':B64[((b1&15)<<2)|(b2===undefined?0:(b2>>6))]);
+    out+=(b2===undefined?'=':B64[b2&63]);
+  }
+  return out;
+}
+function b64ToBytes(str){
+  str=String(str).replace(/=+$/,'');
+  var arr=[];
+  for(var i=0;i<str.length;i+=4){
+    var c0=B64.indexOf(str[i]),c1=B64.indexOf(str[i+1]||'A'),c2=B64.indexOf(str[i+2]||'A'),c3=B64.indexOf(str[i+3]||'A');
+    if(c0<0||c1<0||c2<0||c3<0)return null;
+    arr.push((c0<<2)|(c1>>4));
+    if(str[i+2]!==undefined&&str[i+2]!=='=')arr.push(((c1&15)<<4)|(c2>>2));
+    if(str[i+3]!==undefined&&str[i+3]!=='=')arr.push(((c2&3)<<6)|c3);
+  }
+  return new Uint8Array(arr);
+}
+
+function randomSalt(n){
+  var s='',chars='0123456789abcdef';
+  var bytes=new Uint8Array(1);
+  var hasCrypto=typeof window!=='undefined'&&window.crypto&&window.crypto.getRandomValues;
+  for(var i=0;i<n;i++){
+    if(hasCrypto){crypto.getRandomValues(bytes);s+=chars[bytes[0]%16];}
+    else s+=chars[Math.floor(Math.random()*16)];
+  }
+  return s;
+}
+function checksum16(bytes){var s=0;for(var i=0;i<bytes.length;i++)s=(s+bytes[i])&0xffff;return s;}
+function keystream(word,salt,len){
+  var seed=utf8Encode(salt+':'+word);
+  var out=new Uint8Array(len),pos=0,block=seed;
+  while(pos<len){
+    var h=sha256Bytes(block);block=h;
+    for(var i=0;i<h.length&&pos<len;i++)out[pos++]=h[i];
+  }
+  return out;
+}
+function encryptGame(obj,word,salt){
+  var json=JSON.stringify(obj);
+  var data=utf8Encode(json);
+  var ck=checksum16(data);
+  var full=new Uint8Array(data.length+2);
+  full[0]=ck>>8;full[1]=ck&255;full.set(data,2);
+  var ks=keystream(word,salt,full.length);
+  var enc=new Uint8Array(full.length);
+  for(var i=0;i<full.length;i++)enc[i]=full[i]^ks[i];
+  return 'SANTA1:'+salt+':'+bytesToB64(enc);
+}
+function parseGameCode(raw){
+  if(!raw||!String(raw).trim())return {ok:false,error:'Поле пустое — вставьте код игры'};
+  var s=String(raw).replace(/\s+/g,'');
+  var idx=s.toUpperCase().indexOf('SANTA1');
+  if(idx===-1)return {ok:false,error:'Не похоже на код игры: нет префикса SANTA1'};
+  s=s.substring(idx);
+  if(s.indexOf('%')!==-1){
+    try{s=decodeURIComponent(s);}catch(e){}
+    idx=s.toUpperCase().indexOf('SANTA1');
+    if(idx!==-1)s=s.substring(idx);
+  }
+  s=s.replace(/[^A-Za-z0-9+/=:]/g,'');
+  if(s.length<=6)return {ok:false,error:'Код повреждён'};
+  return {ok:true,payload:s.substring(6).replace(/^:+/,'')};
+}
+function decryptGame(code,word){
+  var p=parseGameCode(code);
+  if(!p.ok)return p;
+  var sep=p.payload.indexOf(':');
+  if(sep<0)return {ok:false,error:'Код повреждён'};
+  var salt=p.payload.substring(0,sep),b64=p.payload.substring(sep+1);
+  if(!/^[0-9a-f]{8}$/.test(salt))return {ok:false,error:'Код повреждён'};
+  var enc=b64ToBytes(b64);
+  if(!enc||enc.length<3)return {ok:false,error:'Код повреждён'};
+  var ks=keystream(word,salt,enc.length);
+  var full=new Uint8Array(enc.length);
+  for(var i=0;i<enc.length;i++)full[i]=enc[i]^ks[i];
+  var ck=(full[0]<<8)|full[1];
+  var data=full.subarray(2);
+  if(checksum16(data)!==ck)return {ok:false,error:'Кодовое слово не подходит'};
+  var obj;
+  try{obj=JSON.parse(utf8Decode(data));}catch(e){return {ok:false,error:'Код повреждён'};}
+  return {ok:true,data:obj,salt:salt};
+}
+function shuffle(arr){
+  for(var i=arr.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var t=arr[i];arr[i]=arr[j];arr[j]=t;
+  }
+  return arr;
+}
+function derange(n){
+  if(n<2)return null;
+  var idx=[],i;
+  for(i=0;i<n;i++)idx.push(i);
+  for(var tries=0;tries<1000;tries++){
+    shuffle(idx);
+    var ok=true;
+    for(i=0;i<n;i++)if(idx[i]===i){ok=false;break;}
+    if(ok)return idx;
+  }
+  return null;
+}
+function makePin(){
+  var p='',bytes=new Uint8Array(1);
+  var hasCrypto=typeof window!=='undefined'&&window.crypto&&window.crypto.getRandomValues;
+  for(var i=0;i<4;i++){
+    if(hasCrypto){crypto.getRandomValues(bytes);p+=String(bytes[0]%10);}
+    else p+=String(Math.floor(Math.random()*10));
+  }
+  return p;
+}
+function pinHash(pin,salt){return sha256Hex(salt+'pin:'+pin).substring(0,16);}
+function adminHashFn(pass,salt){return sha256Hex(salt+'admin:'+pass).substring(0,32);}
+function verifyAdmin(pass,hash,salt){return adminHashFn(pass,salt)===hash;}
+
+function buildQrPayload(code,word){
+  var href=String(location.href||'');
+  if(href.indexOf('file:')===0)return code+' | слово: '+word;
+  return href.split('#')[0]+'#g='+encodeURIComponent(code)+'&w='+encodeURIComponent(word);
+}
+function parseHash(hash){
+  hash=String(hash||'');
+  if(!hash)return null;
+  var h=hash.charAt(0)==='#'?hash.substring(1):hash;
+  if(!h)return null;
+  var res={},parts=h.split('&'),found=false;
+  for(var i=0;i<parts.length;i++){
+    var eq=parts[i].indexOf('=');
+    if(eq===-1)continue;
+    found=true;
+    var k=parts[i].substring(0,eq),v=parts[i].substring(eq+1);
+    try{v=decodeURIComponent(v);}catch(e){}
+    res[k]=v;
+  }
+  return found?res:null;
+}
+// LOGIC-END
+</script>
+<script>
+// UI-BEGIN
+
+// ============================================================
+//  УЧАСТНИКИ И ИХ ПОЖЕЛАНИЯ (ВИШЛИСТЫ)
+//
+//  ЗАПОЛНЯЙТЕ ПОЛЕ wish — это текст, который увидит ТОЛЬКО тот,
+//  кому выпадет дарить подарок этому человеку.
+//
+//  ФОРМАТ (важны кавычки вокруг текста!):
+//    {name:'Сергей В.', wish:'Книга по Python, носки 43 р-р'},
+//    {name:'Сергей Л.', wish:'Термокружка, кофе в зёрнах'},
+//
+//  Пустая строка wish:'' = подсказка не показывается.
+//
+//  ⚠ Если вы правите wish ПОСЛЕ того, как провели жеребьёвку —
+//    ничего перегенерировать не нужно. Просто сохраните файл
+//    и обновите страницу (Ctrl+F5). Участники увидят новый
+//    вишлист, как только перезагрузят страницу.
+// ============================================================
+var PARTICIPANTS=[
+  {name:'Сергей В.', wish:''},
+  {name:'Сергей Л.', wish:''},
+  {name:'Сергей К.', wish:''},
+  {name:'Костя',     wish:''},
+  {name:'Наргиз',    wish:''},
+  {name:'Наталья',   wish:''},
+  {name:'Катя П.',   wish:''},
+  {name:'Катя Л.',   wish:''},
+  {name:'Лера',      wish:''},
+  {name:'Батыжев',   wish:''},
+  {name:'Таня',      wish:''},
+  {name:'Богдан',    wish:''}
+];
+
+var WISHLISTS={};
+PARTICIPANTS.forEach(function(p){
+  WISHLISTS[p.name]=(p.wish||'').trim();
+});
+
+// Диагностика: откройте F12 → Console, чтобы увидеть, что реально загружено
+console.log('[Тайный Санта] PARTICIPANTS:', PARTICIPANTS);
+console.log('[Тайный Санта] WISHLISTS:', WISHLISTS);
+
+var state={
+  word:'', names:[], pins:{}, pinHashList:null,
+  adminHashV:null, adminSet:false, salt:null,
+  pairs:null, perm:null, gameCode:'',
+  looking:{}, pinTarget:null, adminAction:null,
+  failCount:0, lockUntil:0
+};
+var COLORS=[{hex:'#e74c3c',name:'красный'},{hex:'#2ecc71',name:'зелёный'},{hex:'#3498db',name:'синий'},{hex:'#f1c40f',name:'жёлтый'},{hex:'#9b59b6',name:'фиолетовый'},{hex:'#e67e22',name:'оранжевый'}];
+var scanStream=null,rafId=null;
+
+function $(id){return document.getElementById(id);}
+function show(el,on){el.classList[on?'remove':'add']('hidden');}
+function toast(msg){var t=$('toast');t.textContent=msg;show(t,true);clearTimeout(t._h);t._h=setTimeout(function(){show(t,false);},2800);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function showScreen(s){show($('setupScreen'),s==='setup');show($('importScreen'),s==='import');show($('resultScreen'),s==='result');}
+
+function makeSnowflakes(){
+  var c=$('snowflakes');
+  for(var i=0;i<40;i++){
+    var sp=document.createElement('span');
+    sp.className='snow';sp.textContent='❄';
+    sp.style.left=Math.random()*100+'%';
+    sp.style.animationDuration=(6+Math.random()*9)+'s';
+    sp.style.animationDelay=(-Math.random()*12)+'s';
+    sp.style.fontSize=(9+Math.random()*17)+'px';
+    c.appendChild(sp);
+  }
+}
+
+function renderParticipants(){
+  var ul=$('participantList');ul.innerHTML='';
+  state.names.forEach(function(n){
+    var li=document.createElement('li');
+    li.textContent=n;
+    ul.appendChild(li);
+  });
+  $('countInfo').textContent='Участников: '+state.names.length;
+}
+
+function initNames(){
+  state.names=PARTICIPANTS.map(function(p){return p.name;});
+  state.names.forEach(function(n){
+    if(state.pins[n]===undefined)state.pins[n]=makePin();
+  });
+}
+
+function requestAdmin(cb){
+  if(Date.now()<state.lockUntil){
+    toast('Подождите '+Math.ceil((state.lockUntil-Date.now())/1000)+' с — слишком много попыток');
+    return;
+  }
+  state.adminAction=cb;
+  $('adminTitle').textContent=state.adminSet?'Введите пароль администратора':'Придумайте пароль администратора (минимум 4 символа)';
+  $('adminInput').value='';
+  $('adminError').textContent='';
+  show($('adminModal'),true);
+  $('adminInput').focus();
+}
+function closeAdminModal(){show($('adminModal'),false);state.adminAction=null;}
+function submitAdmin(){
+  if(Date.now()<state.lockUntil){
+    $('adminError').textContent='Подождите '+Math.ceil((state.lockUntil-Date.now())/1000)+' с';
+    return;
+  }
+  var v=$('adminInput').value;
+  if(!v){$('adminError').textContent='Введите пароль';return;}
+  if(!state.adminSet){
+    if(v.length<4){$('adminError').textContent='Минимум 4 символа';return;}
+    if(!state.salt)state.salt=randomSalt(8);
+    state.adminHashV=adminHashFn(v,state.salt);
+    state.adminSet=true;
+    saveState();
+  }else{
+    if(!verifyAdmin(v,state.adminHashV,state.salt)){
+      state.failCount++;
+      if(state.failCount>=5){
+        state.lockUntil=Date.now()+30000;
+        $('adminError').textContent='Слишком много попыток — подождите 30 секунд';
+      }else{
+        $('adminError').textContent='Неверный пароль (осталось попыток: '+(5-state.failCount)+')';
+      }
+      saveState();
+      return;
+    }
+    state.failCount=0;state.lockUntil=0;saveState();
+  }
+  var act=state.adminAction;
+  closeAdminModal();
+  if(act)act();
+}
+
+function currentAdminHash(){
+  return (state.adminSet&&state.adminHashV)?state.adminHashV:sha256Hex(randomSalt(64));
+}
+
+function doDraw(){
+  var w=$('wordInput').value.trim();
+  if(!w){toast('Задайте кодовое слово');return;}
+  if(w.length>40){toast('Слово слишком длинное — до 40 символов');return;}
+  state.word=w;
+  if(state.names.length<2){toast('Нужно минимум 2 участника');return;}
+  if(!state.salt)state.salt=randomSalt(8);
+  var perm=derange(state.names.length);
+  if(!perm){toast('Не удалось распределить пары — попробуйте ещё раз');return;}
+  state.perm=perm;
+  state.pairs=true;
+  var hashes=state.names.map(function(n){
+    if(state.pins[n]===undefined)state.pins[n]=makePin();
+    return pinHash(state.pins[n],state.salt);
+  });
+  state.pinHashList=hashes;
+  var obj={v:1,n:state.names,h:hashes,a:currentAdminHash(),p:perm};
+  state.gameCode=encryptGame(obj,state.word,state.salt);
+  $('codeBox').value=state.gameCode;
+  state.looking={};
+  showScreen('result');
+  renderPairs();
+  confetti();
+  toast('Пары распределены! Раздайте код и QR участникам');
+  saveState();
+}
+function doRedraw(){
+  var w=$('wordInput').value.trim()||state.word;
+  if(!w){toast('Задайте кодовое слово');return;}
+  state.word=w;
+  if(state.names.length<2){toast('Нужно минимум 2 участника');return;}
+  var perm=derange(state.names.length);
+  if(!perm){toast('Не удалось распределить пары — попробуйте ещё раз');return;}
+  if(!state.salt)state.salt=randomSalt(8);
+  state.perm=perm;
+  state.pairs=true;
+  state.names.forEach(function(n){if(state.pins[n]===undefined)state.pins[n]=makePin();});
+  var hashes=state.names.map(function(n){return pinHash(state.pins[n],state.salt);});
+  state.pinHashList=hashes;
+  var obj={v:1,n:state.names,h:hashes,a:currentAdminHash(),p:perm};
+  state.gameCode=encryptGame(obj,state.word,state.salt);
+  $('codeBox').value=state.gameCode;
+  state.looking={};
+  renderPairs();
+  confetti();
+  toast('Пары перераспределены — разошлите новый код');
+  saveState();
+}
+function doReset(){
+  state.word='';state.names=[];state.pins={};state.pinHashList=null;state.adminHashV=null;
+  state.adminSet=false;state.salt=null;state.pairs=null;state.perm=null;
+  state.gameCode='';state.looking={};state.failCount=0;state.lockUntil=0;
+  try{localStorage.removeItem(LS_KEY);}catch(e){}
+  try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  $('wordInput').value='';$('codeBox').value='';
+  $('importCode').value='';$('importWord').value='';$('importError').textContent='';
+  initNames();
+  renderParticipants();showScreen('setup');
+  saveState();
+  toast('Игра сброшена — список участников восстановлен');
+}
+
+function renderPairs(){
+  var g=$('pairsGrid');g.innerHTML='';
+  state.names.forEach(function(n){
+    var d=document.createElement('div');
+    d.className='pair-card';d.setAttribute('data-name',n);
+    var inner='<b>'+esc(n)+'</b>';
+    if(state.looking[n])inner+='<br><span class="badge">уже посмотрел</span>';
+    d.innerHTML=inner;
+    d.onclick=function(){openPinModal(n);};
+    g.appendChild(d);
+  });
+}
+function checkPin(name,pin){
+  if(state.pins[name]!==undefined)return state.pins[name]===pin;
+  var i=state.names.indexOf(name);
+  if(i<0||!state.pinHashList||!state.salt)return false;
+  return pinHash(pin,state.salt)===state.pinHashList[i];
+}
+function openPinModal(name){
+  state.pinTarget=name;
+  $('pinTitle').textContent='PIN участника '+name;
+  $('pinInput').value='';$('pinError').textContent='';
+  show($('pinModal'),true);
+  $('pinInput').focus();
+}
+function closePinModal(){show($('pinModal'),false);}
+function submitPin(){
+  var pin=$('pinInput').value.trim();
+  if(!/^\d{4}$/.test(pin)){$('pinError').textContent='Введите ровно 4 цифры';return;}
+  if(!checkPin(state.pinTarget,pin)){$('pinError').textContent='Неверный PIN';return;}
+  var name=state.pinTarget;
+  closePinModal();
+  revealPair(name);
+}
+
+// Надёжный поиск вишлиста: сначала по имени, затем fallback по индексу
+function getWish(name){
+  if(Object.prototype.hasOwnProperty.call(WISHLISTS,name))return WISHLISTS[name];
+  console.warn('[Тайный Санта] В WISHLISTS нет записи для имени:', JSON.stringify(name));
+  console.warn('[Тайный Санта] Доступные имена:', Object.keys(WISHLISTS));
+  return '';
+}
+
+function revealPair(name){
+  var i=state.names.indexOf(name);
+  if(i<0||!state.perm)return;
+  var targetIdx=state.perm[i];
+  var to=state.names[targetIdx];
+  var color=COLORS[i%COLORS.length];
+  var wish=getWish(to);
+
+  console.log('[Тайный Санта] revealPair:', {from:name, to:to, targetIdx:targetIdx, wish:wish});
+
+  var wishHtml;
+  if(wish){
+    wishHtml='<div class="wish-box"><span class="wl-title">🎯 Что хочет получить '+esc(to)+':</span><span class="wl-text">'+esc(wish)+'</span></div>';
+  }else{
+    wishHtml='<div class="wish-box empty"><span class="wl-title">🎯 Вишлист для '+esc(to)+' пока не заполнен</span></div>';
+  }
+
+  $('pairContent').innerHTML='<p style="font-size:17px">🎁 <b>'+esc(name)+'</b>, ты даришь подарок:</p>'+
+    '<p style="font-size:26px;margin-top:10px"><b>'+esc(to)+'</b></p>'+
+    '<div class="ribbon" style="background:'+color.hex+'"></div>'+
+    '<p class="hint">Цвет подарка: '+color.name+'</p>'+
+    wishHtml;
+  state.looking[name]=true;
+  renderPairs();
+  // ВАЖНО: looking НЕ сохраняем в localStorage — после F5 можно пересмотреть
+  show($('pairModal'),true);
+  confetti();
+}
+
+function renderPins(){
+  var box=$('pinsList');box.innerHTML='';
+  state.names.forEach(function(n){
+    var d=document.createElement('div');
+    d.className='pin-row';
+    d.innerHTML='<span>'+esc(n)+'</span><b>'+(state.pins[n]!==undefined?esc(state.pins[n]):'••••')+'</b>';
+    box.appendChild(d);
+  });
+}
+
+function copyText(text){
+  var done=function(){toast('Скопировано');};
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text);done();});
+  }else{fallbackCopy(text);done();}
+}
+function fallbackCopy(text){
+  var ta=$('codeBox');
+  var prev=ta.value;ta.value=text;ta.select();
+  try{document.execCommand('copy');}catch(e){}
+  ta.value=prev;
+}
+
+function openQr(){
+  if(!state.gameCode){toast('Сначала проведите жеребьёвку');return;}
+  var payload=buildQrPayload(state.gameCode,state.word);
+  $('qrPayloadText').textContent=payload;
+  $('qrError').textContent='';
+  var c=$('qrContainer');c.innerHTML='';
+  if(typeof QRCode==='undefined'){
+    $('qrError').textContent='Нет связи с интернетом — библиотека QR не загрузилась. Скопируйте код игры текстом.';
+    show($('qrModal'),true);
+    return;
+  }
+  try{
+    new QRCode(c,{text:payload,width:220,height:220,correctLevel:QRCode.CorrectLevel.L});
+  }catch(e){
+    c.innerHTML='';
+    $('qrError').textContent='Данные слишком велики для QR-кода. Скопируйте код игры текстом и передайте участнику.';
+  }
+  show($('qrModal'),true);
+}
+
+function loadFromInput(){
+  $('importError').textContent='';
+  var code=$('importCode').value,word=$('importWord').value.trim();
+  if(!word){$('importError').textContent='Введите кодовое слово';return;}
+  var r=decryptGame(code,word);
+  if(!r.ok){$('importError').textContent=r.error;return;}
+  state.names=r.data.n||[];
+  state.pinHashList=r.data.h||[];
+  state.adminHashV=r.data.a||null;
+  state.perm=r.data.p||null;
+  state.salt=r.salt;
+  state.word=word;
+  state.adminSet=true;
+  state.pins={};
+  state.looking={};
+  state.gameCode=String(code).trim();
+  state.pairs=state.perm?true:null;
+  try{if(location.hash)history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  renderPairs();showScreen('result');
+  toast('Игра загружена! Найдите своё имя');
+  saveState();
+}
+
+function openScan(){
+  show($('scanModal'),true);
+  if(typeof jsQR==='undefined'){$('scanStatus').textContent='Библиотека сканирования не загрузилась (нет интернета) — вставьте код текстом';return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $('scanStatus').textContent='Камера недоступна в этом браузере — вставьте код текстом';return;
+  }
+  $('scanStatus').textContent='Наведите камеру на QR-код';
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(stream){
+    scanStream=stream;
+    $('scanVideo').srcObject=stream;
+    $('scanVideo').play();
+    scanLoop();
+  }).catch(function(){
+    $('scanStatus').textContent='Доступ к камере не получен — вставьте код текстом';
+  });
+}
+function scanLoop(){
+  if(!scanStream)return;
+  var v=$('scanVideo');
+  if(v.readyState===v.HAVE_ENOUGH_DATA){
+    var c=$('scanCanvas');
+    c.width=v.videoWidth;c.height=v.videoHeight;
+    var ctx=c.getContext('2d');
+    ctx.drawImage(v,0,0);
+    var img=ctx.getImageData(0,0,c.width,c.height);
+    var res=jsQR(img.data,img.width,img.height);
+    if(res&&res.data){stopScan();show($('scanModal'),false);handleScanned(res.data);return;}
+  }
+  rafId=requestAnimationFrame(scanLoop);
+}
+function stopScan(){
+  if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+  if(scanStream){scanStream.getTracks().forEach(function(t){t.stop();});scanStream=null;}
+}
+function handleScanned(text){
+  var s=String(text);
+  var pipeIdx=s.indexOf('|');
+  if(pipeIdx!==-1){
+    var codePart=s.substring(0,pipeIdx).trim();
+    var restPart=s.substring(pipeIdx+1).trim();
+    var wm=restPart.match(/^слово\s*[:：]\s*(.*)$/i);
+    if(wm&&parseGameCode(codePart).ok){
+      showScreen('import');
+      $('importCode').value=codePart;
+      $('importWord').value=wm[1].trim();
+      loadFromInput();
+      return;
+    }
+  }
+  if(s.indexOf('#')!==-1){
+    var h=parseHash(s);
+    if(h&&h.g){
+      showScreen('import');
+      $('importCode').value=h.g;
+      if(h.w)$('importWord').value=h.w;
+      if(h.w)loadFromInput();else toast('Код распознан — введите кодовое слово');
+      return;
+    }
+  }
+  var p=parseGameCode(s);
+  if(p.ok){
+    showScreen('import');
+    $('importCode').value=s.trim();
+    toast('Код распознан — введите кодовое слово');
+  }else{
+    toast('В этом QR нет кода игры');
+  }
+}
+
+function confetti(){
+  var cv=$('confettiCanvas'),ctx=cv.getContext('2d');
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  var parts=[],colors=['#f5c542','#e74c3c','#2ecc71','#3498db','#9b59b6','#fff'];
+  for(var i=0;i<90;i++){
+    parts.push({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*0.5,vx:(Math.random()-0.5)*2.4,vy:2+Math.random()*3.2,r:3+Math.random()*5,c:colors[i%colors.length],rot:Math.random()*6.28,vr:(Math.random()-0.5)*0.25});
+  }
+  var t0=Date.now();
+  function frame(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(function(p){
+      p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+      ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*0.6);
+      ctx.restore();
+    });
+    if(Date.now()-t0<3200)requestAnimationFrame(frame);
+    else ctx.clearRect(0,0,cv.width,cv.height);
+  }
+  frame();
+}
+
+var LS_KEY='santa_state_v1';
+var LS_VER=3; // поднято: старое состояние будет сброшено
+
+function saveState(){
+  try{
+    var o={
+      v:LS_VER,
+      word:state.word,
+      names:state.names,
+      pins:state.pins,
+      pinHashList:state.pinHashList,
+      adminHashV:state.adminHashV,
+      adminSet:state.adminSet,
+      salt:state.salt,
+      perm:state.perm,
+      gameCode:state.gameCode,
+      // looking НЕ сохраняем — после перезагрузки можно посмотреть снова
+      failCount:state.failCount,
+      lockUntil:state.lockUntil
+    };
+    localStorage.setItem(LS_KEY,JSON.stringify(o));
+  }catch(e){}
+}
+function loadState(){
+  try{
+    var raw=localStorage.getItem(LS_KEY);
+    if(!raw)return false;
+    var o=JSON.parse(raw);
+    if(!o||o.v!==LS_VER)return false;
+
+    // Проверяем, что список из localStorage совпадает с PARTICIPANTS
+    var names=o.names||[];
+    var expected=PARTICIPANTS.map(function(p){return p.name;});
+    var same=names.length===expected.length&&names.every(function(n,i){return n===expected[i];});
+    if(!same){
+      console.warn('[Тайный Санта] Список в localStorage не совпадает с PARTICIPANTS — сбрасываю игру');
+      return false;
+    }
+
+    state.word=o.word||'';
+    state.names=names;
+    state.pins=o.pins||{};
+    state.pinHashList=o.pinHashList||null;
+    state.adminHashV=o.adminHashV||null;
+    state.adminSet=!!o.adminSet;
+    state.salt=o.salt||null;
+    state.perm=o.perm||null;
+    state.gameCode=o.gameCode||'';
+    state.looking={}; // всегда пусто при загрузке
+    state.failCount=o.failCount||0;
+    state.lockUntil=o.lockUntil||0;
+    state.pairs=state.perm?true:null;
+    if(state.word)$('wordInput').value=state.word;
+    renderParticipants();
+    if(state.names.length&&state.perm&&state.gameCode){
+      $('codeBox').value=state.gameCode;
+      renderPairs();showScreen('result');
+    }
+    return true;
+  }catch(e){return false;}
+}
+
+function init(){
+  makeSnowflakes();
+
+  $('tabOrganizer').onclick=function(){showScreen('setup');};
+  $('tabParticipant').onclick=function(){showScreen('import');};
+  $('wordToggle').onclick=function(){
+    var i=$('wordInput');
+    i.type=i.type==='password'?'text':'password';
+  };
+  $('drawBtn').onclick=function(){requestAdmin(doDraw);};
+  $('resetBtn').onclick=function(){
+    if(!confirm('Точно сбросить игру? Список участников восстановится, пары удалятся.'))return;
+    requestAdmin(doReset);
+  };
+  $('resetBtn2').onclick=function(){
+    if(!confirm('Точно сбросить игру? Список участников восстановится, пары удалятся.'))return;
+    requestAdmin(doReset);
+  };
+  $('redrawBtn').onclick=function(){
+    if(state.pairs&&!confirm('Пары уже распределены. Перераспределить заново?'))return;
+    requestAdmin(doRedraw);
+  };
+  $('pinsBtn').onclick=function(){
+    requestAdmin(function(){renderPins();show($('pinsModal'),true);});
+  };
+  $('copyCodeBtn').onclick=function(){copyText($('codeBox').value);};
+  $('qrBtn').onclick=openQr;
+  $('qrCloseBtn').onclick=function(){show($('qrModal'),false);};
+  $('copyLinkBtn').onclick=function(){copyText($('qrPayloadText').textContent);};
+  $('loadBtn').onclick=loadFromInput;
+  $('importWord').addEventListener('keydown',function(e){if(e.key==='Enter')loadFromInput();});
+  $('scanBtn2').onclick=openScan;
+  $('scanCloseBtn').onclick=function(){stopScan();show($('scanModal'),false);};
+  $('importBack').onclick=function(){showScreen('setup');};
+  $('pinSubmit').onclick=submitPin;
+  $('pinInput').addEventListener('keydown',function(e){if(e.key==='Enter')submitPin();});
+  $('pinCancel').onclick=closePinModal;
+  $('adminSubmit').onclick=submitAdmin;
+  $('adminInput').addEventListener('keydown',function(e){if(e.key==='Enter')submitAdmin();});
+  $('adminCancel').onclick=closeAdminModal;
+  $('pairCloseBtn').onclick=function(){show($('pairModal'),false);};
+  $('pinsCloseBtn').onclick=function(){show($('pinsModal'),false);};
+
+  var loaded=loadState();
+  if(!loaded||!state.names.length){
+    initNames();
+    renderParticipants();
+    saveState();
+  }
+
+  var h=parseHash(location.hash);
+  if(h&&h.g){
+    showScreen('import');
+    $('importCode').value=h.g;
+    if(h.w){$('importWord').value=h.w;loadFromInput();}
+  }
+}
+window.addEventListener('load',init);
+
+// UI-END
+</script>
+<div id="verBadge" style="position:fixed;bottom:6px;right:10px;font-size:11px;opacity:.45;pointer-events:none">Тайный Санта · v9 · вишлисты</div>
+</body>
+</html>
