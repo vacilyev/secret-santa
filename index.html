@@ -75,7 +75,7 @@ button.primary:hover{background:#ffd668}
     </div>
     <div class="card">
       <h2>Участники</h2>
-      <p class="hint">Список фиксирован — 12 участников. Вишлисты настраиваются в коде (массив <code>PARTICIPANTS</code>).</p>
+      <p class="hint">Список фиксирован — 12 участников. </p>
       <p class="hint" id="countInfo">Участников: 0</p>
       <ul id="participantList"></ul>
     </div>
@@ -391,18 +391,18 @@ function parseHash(hash){
 //  Список фиксирован — добавлять/удалять через интерфейс нельзя.
 // ============================================================
 var PARTICIPANTS=[
-  {name:'Сергей В.', wish:''},
-  {name:'Сергей Л.', wish:''},
-  {name:'Сергей К.', wish:''},
-  {name:'Костя',     wish:''},
-  {name:'Наргиз',    wish:''},
-  {name:'Наталья',   wish:''},
-  {name:'Катя П.',   wish:''},
-  {name:'Катя Л.',   wish:''},
-  {name:'Лера',      wish:''},
-  {name:'Батыжев',   wish:''},
-  {name:'Таня',      wish:''},
-  {name:'Богдан',    wish:''}
+  {name:'Сергей В.', wish:'Авиация'},
+  {name:'Сергей Л.', wish:'Авиация'},
+  {name:'Сергей К.', wish:'Авиация'},
+  {name:'Костя',     wish:'Коллекционные модели'},
+  {name:'Наргиз',    wish:'Авиация'},
+  {name:'Наталья',   wish:'Авиация'},
+  {name:'Катя П.',   wish:'Авиация'},
+  {name:'Катя Л.',   wish:'Авиация'},
+  {name:'Лера',      wish:'Всё,кроме косметики'},
+  {name:'Батыжев',   wish:'Авиация'},
+  {name:'Таня',      wish:'Золотое яблоко (можно просто сертификат)'},
+  {name:'Богдан',    wish:'Авиация'}
 ];
 var WISHLISTS={};
 PARTICIPANTS.forEach(function(p){WISHLISTS[p.name]=p.wish||'';});
